@@ -92,6 +92,27 @@ Para chamar `fd` diretamente, `~/.local/bin` precisa constar no `PATH`. Se não 
 
 O pacote `yq` do Debian 13 (versão 3.x, de kislyuk) é um wrapper em Python para o `jq` e usa a sintaxe do `jq`. Ele **não** é o `yq` em Go (mikefarah), de sintaxe diferente. A lista não instala os agentes de IA propriamente ditos.
 
+### Ferramentas de rede
+
+A opção **11 — Instalar ferramentas de rede** instala a lista `packages/network.txt`, ou `bash scripts/install-packages.sh network`:
+
+| Pacote | Comandos |
+|---|---|
+| `nmap` | descoberta de hosts e portas |
+| `bind9-dnsutils` | `dig`, `nslookup` |
+| `mtr-tiny` | `mtr` (traceroute + ping contínuo) |
+| `tcpdump` | captura de pacotes |
+| `iperf3` | medição de velocidade entre duas máquinas |
+| `whois` | consulta de registro de domínios |
+| `netcat-openbsd` | `nc`, para testar portas |
+| `arp-scan` | descoberta de hosts na rede local |
+
+No Debian 13 o `dig` e o `nslookup` vêm do **`bind9-dnsutils`**; o pacote `dnsutils` não existe mais. `ip`, `ss`, `ping`, `traceroute` e `ethtool` já fazem parte de uma instalação comum e não estão na lista.
+
+**Use somente em redes e equipamentos seus ou com autorização expressa.** Varreduras e capturas podem ser consideradas ataque em redes de terceiros. Algumas funções (`tcpdump`, `nmap -sS`, detecção de sistema operacional, `arp-scan`) exigem `sudo` ao usar; a instalação não altera permissões nem configura nada.
+
+A lista **não** faz parte da `base` nem entra por padrão nos perfis: é `opcional` em todos eles, e só entra com `--with network` (por exemplo, `bash scripts/profile.sh run raspberry-pi-headless --with network`).
+
 ### Instalação de pacotes
 
 ```bash
@@ -141,7 +162,7 @@ bash scripts/profile.sh run  debian-desktop --user-only     # nada que use sudo
 bash scripts/profile.sh run  debian-desktop --dry-run
 ```
 
-Também está no menu, opção **10**. O perfil mostra o plano antes (passos `[sudo]` de pacotes e passos `[usuário]` no seu `HOME`, mais o espaço livre em `/`) e só executa depois da confirmação. Os pacotes são instalados antes dos ajustes de usuário. Os passos continuam sendo os mesmos scripts, então mantêm backup, idempotência e `--dry-run`.
+Também está no menu, opção **10**. Os três perfis trazem a lista `network` como opcional. O perfil mostra o plano antes (passos `[sudo]` de pacotes e passos `[usuário]` no seu `HOME`, mais o espaço livre em `/`) e só executa depois da confirmação. Os pacotes são instalados antes dos ajustes de usuário. Os passos continuam sendo os mesmos scripts, então mantêm backup, idempotência e `--dry-run`.
 
 - **Níveis:** `obrigatorio` e `recomendado` entram por padrão; `opcional` só com `--with NOME`. `--only` executa somente os componentes indicados, de qualquer nível.
 - **Falhas:** o perfil para no primeiro passo que falhar e informa o que foi concluído e o que ficou pendente. Um conflito (código 2) em um passo não impede os seguintes; no fim o perfil sai com código 2.

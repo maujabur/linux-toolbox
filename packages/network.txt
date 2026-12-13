@@ -1,0 +1,11 @@
+# Ferramentas de rede para diagnóstico (Debian 13)
+# Use somente em redes e equipamentos seus ou com autorização expressa.
+# O dig e o nslookup vêm do bind9-dnsutils (o pacote "dnsutils" não existe mais).
+nmap
+bind9-dnsutils
+mtr-tiny
+tcpdump
+iperf3
+whois
+netcat-openbsd
+arp-scan

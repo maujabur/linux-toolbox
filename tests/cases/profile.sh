@@ -60,7 +60,7 @@ test_profile_show_plan_order_and_no_side_effects() {
   assert_contains "mostra passos privilegiados" "$out" "[sudo]"
   assert_contains "mostra passos de usuário" "$out" "[usuário]"
   assert_contains "informa o espaço livre" "$out" "Espaço livre em /: "
-  assert_contains "informa os opcionais não incluídos" "$out" "Opcionais não incluídos: agents fd"
+  assert_contains "informa os opcionais não incluídos" "$out" "Opcionais não incluídos: agents network fd"
   assert_contains "informa que sudo é só para apt-get" "$out" "somente nos comandos apt-get"
   assert_contains "termina informando que nada foi alterado" "$out" "Somente o plano foi exibido. Nada foi alterado."
   local base_line bash_line

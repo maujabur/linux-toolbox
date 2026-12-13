@@ -58,6 +58,7 @@ menu() {
   echo "8) Restaurar backups..."
   echo "9) Atualizar este clone a partir do GitHub"
   echo "10) Aplicar perfil de máquina..."
+  echo "11) Instalar ferramentas de rede (usa sudo)"
   echo "0) Sair"
 }
 
@@ -175,6 +176,7 @@ while true; do
     8) run_restore_menu ;;
     9) run_update ;;
     10) profile_menu ;;
+    11) run_script install-packages.sh network ;;
     0) exit 0 ;;
     *)
       banner err "Opção inválida: $choice"
