@@ -105,7 +105,7 @@ A opção **11 — Instalar ferramentas de rede** instala a lista `packages/netw
 | `iperf3` | medição de velocidade entre duas máquinas |
 | `whois` | consulta de registro de domínios |
 | `netcat-openbsd` | `nc`, para testar portas |
-| `arp-scan` | descoberta de hosts na rede local |
+| `arp-scan` | descoberta de hosts na rede local (instalado em `/usr/sbin`, fora do `PATH` de usuário comum: use `sudo arp-scan --localnet`) |
 
 No Debian 13 o `dig` e o `nslookup` vêm do **`bind9-dnsutils`**; o pacote `dnsutils` não existe mais. `ip`, `ss`, `ping`, `traceroute` e `ethtool` já fazem parte de uma instalação comum e não estão na lista.
 

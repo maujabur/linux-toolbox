@@ -88,5 +88,5 @@ if ((${FD_WARNING:-0})); then
   banner warn "AVISO: pacotes instalados, mas o link fd NÃO foi configurado." \
     "Veja o CONFLITO acima; os pacotes foram instalados normalmente."
 else
-  banner ok "Lista de pacotes $PROFILE instalada (${#PACKAGES[@]} pacotes)."
+  banner ok "Lista de pacotes $PROFILE: ${#PACKAGES[@]} pacotes presentes no sistema."
 fi

@@ -83,3 +83,13 @@ test_network_readme_documents_list_and_warning() {
   check "README mantém o aviso de uso autorizado" grep -q 'seus ou com autorização expressa' "$ROOT/README.md"
   check "README diz que a lista não entra por padrão" grep -q 'só entra com `--with network`' "$ROOT/README.md"
 }
+
+test_network_readme_explains_arp_scan_path_and_message_is_precise() {
+  check "README explica que o arp-scan fica em /usr/sbin" grep -q '/usr/sbin' "$ROOT/README.md"
+  check "README mostra o comando com sudo" grep -q 'sudo arp-scan --localnet' "$ROOT/README.md"
+  new_env
+  local out
+  out="$(in_env bash "$ROOT/scripts/install-packages.sh" --yes network 2>&1)"
+  assert_contains "a mensagem fala em pacotes presentes, não só instalados agora" "$out" "Lista de pacotes network: 8 pacotes presentes no sistema."
+  assert_not_contains "e não diz mais que a lista foi instalada" "$out" "network instalada"
+}
