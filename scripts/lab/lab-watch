@@ -27,6 +27,7 @@ emit() {
   printf '\033[%sm%s\033[0m\033[K\r\n' "$color" "${str:0:width}"
 }
 frame() {
+  local spare bar
   local h w width n kind target info id name count dead data line tag color key limit
   read -r h w < <(stty size 2>/dev/null) || {
     h=25
@@ -39,6 +40,10 @@ frame() {
   fi
   limit=$(((h - 1) / 4 - 1))
   if ((limit > 6)); then limit=6; fi
+  # A decoração usa somente o espaço que sobra após as linhas de conteúdo.
+  spare=$((h - 1 - 4 * (limit + 1)))
+  printf -v bar '%*s' "$w" ''
+  bar=${bar// /─}
   if ! tmux has-session -t "=$s" 2>/dev/null; then
     emit "Sessão ausente $s" 93
     return
@@ -47,7 +52,11 @@ frame() {
     kind=kiro
     if ((n == 2)); then kind=codex; fi
     target="=$s:$n"
-    emit "${names[n]} · $s" "${palette[n]}"
+    if ((spare >= 7 && n > 2)); then printf '\033[0m\033[K\r\n'; fi
+    if ((spare >= 4)); then
+      printf '\033[0;%sm%s\033[0m\r\n' "${palette[n]}" "$bar"
+    fi
+    emit "${names[n]} · $s" "0;1;${palette[n]}"
     info=$(tmux list-panes -t "$target" -F '#{pane_id} #{window_name} #{window_panes} #{pane_dead}' 2>/dev/null) || info=''
     read -r id name count dead <<<"$info"
     if [[ $name != "${names[n]}" || $count != 1 || $dead != 0 || ! $id =~ ^%[0-9]+$ ]]; then

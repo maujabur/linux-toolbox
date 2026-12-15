@@ -50,7 +50,13 @@ for side in right left; do
   after=$(snapshot)
   while IFS= read -r row; do grep -Fxq -- "$row" <<<"$after"; done <<<"$survivors"
 done
-for size in '80 24' '140 40' '40 12'; do
+# Reiniciar somente o monitor no mesmo pane, como na atualização.
+right=$(tmux display-message -p -t 'demo:1.{right}' '#{pane_id}')
+tmux respawn-pane -k -t "$right" -c "$d/project" env -u NO_COLOR "$root/scripts/lab/lab-watch" demo
+for n in {2..5}; do
+  tmux respawn-pane -k -t "demo:$n" 'printf "linha%d\n" 1 2 3 4 5 6 7; sleep 120'
+done
+for size in '80 24' '140 40' '200 69' '40 12'; do
   tmux resize-window -t demo:1 -x "${size% *}" -y "${size#* }"
   sleep 3
   layout
@@ -60,6 +66,24 @@ for size in '80 24' '140 40' '40 12'; do
     [[ $screen == *Ampliar* ]]
   else
     [[ $screen == *codex* && $screen == *primo-003* ]]
+    if [[ $size == '80 24' ]]; then
+      [[ $(grep -c '^linha' <<<"$screen") == 16 ]]
+    else
+      [[ $(grep -c '^linha' <<<"$screen") == 24 ]]
+      mapfile -t rows <<<"$screen"
+      for offset in 0 9 18 27; do
+        [[ ${#rows[offset]} == "$width" && ${rows[offset]//─/} == '' ]]
+        [[ ${rows[offset + 2]} == linha2 && ${rows[offset + 7]} == linha7 ]]
+        if ((offset)); then [[ -z ${rows[offset - 1]} ]]; fi
+      done
+      ansi=$(tmux capture-pane -pe -t "$right")
+      for color in 96 95 94 93; do
+        [[ $ansi == *$'\033['"${color}m─"* ]]
+      done
+      for name in codex primo-001 primo-002 primo-003; do
+        [[ $ansi == *$'\033[1m'"$name · demo"$'\033[0m\n\033[37mlinha2'* ]]
+      done
+    fi
   fi
 done
 echo 'OK tmux'
