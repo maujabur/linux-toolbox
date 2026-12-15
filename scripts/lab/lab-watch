@@ -18,22 +18,56 @@ while IFS='|' read -r kind label regex || [[ -n $kind ]]; do
   rules["$kind,$label"]=$regex
 done <"$cfg"
 ((${#rules[@]})) || exit 2
+command -v python3 >/dev/null || {
+  echo "lab-watch requer python3" >&2
+  exit 1
+}
 [[ $mode != --check ]] || exit 0
 names=('' '' codex primo-001 primo-002 primo-003)
 palette=(0 0 96 95 94 93)
 shopt -s nocasematch
 emit() {
-  local str=$1 color=$2
-  printf '\033[%sm%s\033[0m\033[K\r\n' "$color" "${str:0:width}"
+  printf '\033[%sm%s\033[0m\033[K\r\n' "$2" "$1"
+}
+# Um único filtro por quadro. A libc mede colunas no locale do terminal.
+# Só as linhas de emit terminam em reset + limpeza. As barras usam toda a largura.
+clip_columns() {
+  python3 -I -S -c '
+import ctypes, sys
+width = max(0, int(sys.argv[1]))
+wcwidth = ctypes.CDLL(None).wcwidth
+wcwidth.argtypes = [ctypes.c_wchar]
+suffix = b"\033[0m\033[K\r\n"
+for row in sys.stdin.buffer:
+    if row != suffix and row.endswith(suffix):
+        style, _, raw = row[:-len(suffix)].partition(b"m")
+        if raw.isascii():
+            raw = raw[:width]
+        else:
+            text = raw.decode("utf-8", "replace")
+            used = 0
+            for i, char in enumerate(text):
+                used += max(0, wcwidth(char))
+                if used > width:
+                    text = text[:i]
+                    break
+            raw = text.encode("utf-8")
+        row = style + b"m" + raw + suffix
+    sys.stdout.buffer.write(row)
+' "$1"
 }
 frame() {
-  local spare bar
-  local h w width n kind target info id name count dead data line tag color key limit
+  local h w width
   read -r h w < <(stty size 2>/dev/null) || {
     h=25
     w=100
   }
-  width=$(((w - 1) / 2))
+  width=$((w - 1))
+  render | clip_columns "$width"
+}
+render() {
+  local spare bar
+  local n kind target info id name count dead data line tag color key limit
   if ((h < 9 || w < 20)); then
     emit 'Ampliar painel' 93
     return

@@ -86,4 +86,38 @@ for size in '80 24' '140 40' '200 69' '40 12'; do
     fi
   fi
 done
+# Uma janela de origem mais larga evita corte anterior à captura.
+tmux resize-window -t demo:2 -x 600 -y 24
+printf -v long '%240s' ''
+ascii=${long// /x}
+accent=${long// /á}
+double=${long// /界}
+combining=${long// /é}
+emoji=${long// /🙂}
+tmux respawn-pane -k -t demo:2 bash -c 'printf "%s\n" "$@"; sleep 120' _ "$ascii" "$accent" "$double" "$combining" "$emoji" fim-largura
+check_columns() {
+  local width screen cells pairs rows
+  sleep 3
+  width=$(tmux display-message -p -t "$right" '#{pane_width}')
+  cells=$((width - 1))
+  pairs=$((cells / 2))
+  screen=$(tmux capture-pane -p -t "$right")
+  mapfile -t rows <<<"$screen"
+  printf 'Pane %d, ASCII %d, esperado %d\n' "$width" "${#rows[2]}" "$cells"
+  [[ ${rows[2]} == "${ascii:0:cells}" && ${rows[3]} == "${accent:0:cells}" ]]
+  [[ ${rows[4]} == "${double:0:pairs}" && ${rows[5]} == "${combining:0:cells*2}" ]]
+  [[ ${rows[6]} == "${emoji:0:pairs}" && ${rows[7]} == fim-largura ]]
+  [[ -z ${rows[8]} && ${#rows[9]} == "$width" ]]
+}
+tmux resize-window -t demo:1 -x 140 -y 40
+check_columns
+tmux resize-pane -Z -t "$right"
+check_columns
+tmux resize-window -t demo:1 -x 183 -y 42
+check_columns
+if [[ $(tmux display-message -p -t "$right" '#{window_zoomed_flag}') == 1 ]]; then
+  tmux resize-pane -Z -t "$right"
+fi
+tmux resize-pane -t "$right" -x 57
+check_columns
 echo 'OK tmux'
