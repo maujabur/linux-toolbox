@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Recover the INFRA-003 layout without replacing existing windows.
+set -euo pipefail
+unset NO_COLOR
+dir=$(cd -- "$(dirname -- "$0")" && pwd)
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}/lab
+mapfile -t profile <"$cfg/session"
+s=${profile[0]:-}
+"$dir/lab-watch" "$s" --check
+repo=${profile[1]:-}
+names=('' console codex primo-001 primo-002 primo-003 bancada)
+fail() {
+  printf 'lab-session: %s\n' "$*" >&2
+  exit 1
+}
+[[ -d $repo && -e $repo/.git ]] || fail "repositório ausente em $repo"
+command -v tmux >/dev/null || fail 'tmux indisponível'
+command -v flock >/dev/null || fail 'flock indisponível'
+# Serialize concurrent recoveries without leaving an open lock in tmux.
+exec 9<"$0"
+flock -w 10 9 || fail 'outra recuperação em andamento'
+t() { tmux "$@" 9<&-; }
+declare -A seen=()
+inspect() {
+  local rows i w n
+  seen=()
+  rows=$(t list-windows -t "$sid" -F '#{window_index} #{window_name}') || fail 'falha ao listar janelas'
+  while IFS= read -r row; do
+    i=${row%% *}
+    w=${row#* }
+    [[ $i =~ ^[0-9]+$ ]] || fail 'índice inválido'
+    for n in {1..6}; do
+      if [[ $i == "$n" && $w != "${names[n]}" ]] || [[ $i != "$n" && $w == "${names[n]}" ]]; then
+        fail "conflito na janela $i ($w). Esperado $n=${names[n]}. Confira tmux list-windows -t $s"
+      fi
+    done
+    seen[$i]=1
+  done <<<"$rows"
+}
+if ! t has-session -t "=$s" 2>/dev/null; then
+  t new-session -d -s "$s" -n console -c "$repo" env -u NO_COLOR /bin/bash -i || fail 'não foi possível criar a sessão'
+  sid=$(t display-message -p -t "=$s:" '#{session_id}')
+  first=$(t list-windows -t "$sid" -F '#{window_index}')
+  if [[ $first != 1 ]]; then
+    [[ $first =~ ^[0-9]+$ ]] || fail 'sessão mudou durante a criação'
+    t move-window -s "$sid:$first" -t "$sid:1"
+  fi
+fi
+sid=$(t list-sessions -F '#{session_name} #{session_id}' | awk -v name="$s" '$1==name && NF==2 {print $2}')
+[[ $sid =~ ^\$[0-9]+$ ]] || fail "sessão ausente"
+inspect
+[[ $(t display-message -p -t "$sid:" '#{session_grouped}') != 1 ]] || fail 'sessão agrupada, verifique manualmente'
+if [[ $(t show-options -v -t "$sid" renumber-windows) != off ]]; then
+  t set-option -t "$sid" renumber-windows off
+fi
+t set-environment -r -t "$sid" NO_COLOR
+for n in {1..6}; do
+  if [[ ! ${seen[$n]+yes} ]]; then
+    t new-window -d -t "$sid:$n" -n "${names[n]}" -c "$repo" env -u NO_COLOR /bin/bash -i
+  fi
+done
+inspect
+for n in {1..6}; do
+  [[ ${seen[$n]+yes} ]] || fail "janela $n ausente"
+done
+
+console="$sid:1"
+[[ $(t display-message -p -t "$console" '#{window_linked} #{window_zoomed_flag}') == '0 0' ]] || fail 'console vinculado ou ampliado'
+panes=$(t list-panes -t "$console" -F '#{pane_id} #{pane_left} #{pane_dead} #{@lab_watch}')
+mapfile -t rows <<<"$panes"
+read -r id left dead role <<<"${rows[0]}"
+[[ $dead == 0 && $left == 0 ]] || fail 'console alterado'
+case ${#rows[@]} in
+  1)
+    if [[ $role == 1 ]]; then
+      t split-window -dhb -t "$id" -c "$repo" env -u NO_COLOR /bin/bash -i
+    elif [[ -z $role ]]; then
+      watch=$(t split-window -dhP -F '#{pane_id}' -t "$id" -c "$repo" env -u NO_COLOR "$dir/lab-watch" "$s")
+      [[ $watch =~ ^%[0-9]+$ ]] || fail 'ID inválido'
+      t set-option -p -t "$watch" @lab_watch 1
+    else fail 'papel desconhecido'; fi
+    ;;
+  2)
+    read -r other x state mark <<<"${rows[1]}"
+    [[ -z $role && $other != "$id" && $x -gt 0 && $state == 0 && $mark == 1 ]] || fail 'divisão ambígua, revisar manualmente'
+    ;;
+  *) fail 'console personalizado' ;;
+esac

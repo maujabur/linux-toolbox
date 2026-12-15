@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ulimit -c 0
+s=${1:-}
+mode=${2:-}
+[[ $s =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ && (-z $mode || $mode == --once || $mode == --check) && $# -le 2 ]] || {
+  echo 'Uso: lab-watch SESSÃO [--once|--check]' >&2
+  exit 2
+}
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}/lab/rules
+declare -A rules=() colors=([PERGUNTA]=93 [ERRO]=91 ['FIM?']=92 ['ATIVO?']=96)
+while IFS='|' read -r kind label regex || [[ -n $kind ]]; do
+  [[ -z $kind || $kind == '#'* ]] && continue
+  [[ $kind =~ ^(codex|kiro)$ && $label =~ ^(PERGUNTA|ERRO|FIM\?|ATIVO\?)$ && -n $regex ]] || exit 2
+  # Status 2 indica ERE inválida. Só 1 significa expressão válida sem casar vazio.
+  # shellcheck disable=SC2319
+  if [[ "" =~ $regex ]]; then exit 2; else [[ $? == 1 ]] || exit 2; fi
+  rules["$kind,$label"]=$regex
+done <"$cfg"
+((${#rules[@]})) || exit 2
+[[ $mode != --check ]] || exit 0
+names=('' '' codex primo-001 primo-002 primo-003)
+palette=(0 0 96 95 94 93)
+shopt -s nocasematch
+emit() {
+  local str=$1 color=$2
+  printf '\033[%sm%s\033[0m\033[K\r\n' "$color" "${str:0:width}"
+}
+frame() {
+  local h w width n kind target info id name count dead data line tag color key limit
+  read -r h w < <(stty size 2>/dev/null) || {
+    h=25
+    w=100
+  }
+  width=$(((w - 1) / 2))
+  if ((h < 9 || w < 20)); then
+    emit 'Ampliar painel' 93
+    return
+  fi
+  limit=$(((h - 1) / 4 - 1))
+  if ((limit > 6)); then limit=6; fi
+  if ! tmux has-session -t "=$s" 2>/dev/null; then
+    emit "Sessão ausente $s" 93
+    return
+  fi
+  for n in {2..5}; do
+    kind=kiro
+    if ((n == 2)); then kind=codex; fi
+    target="=$s:$n"
+    emit "${names[n]} · $s" "${palette[n]}"
+    info=$(tmux list-panes -t "$target" -F '#{pane_id} #{window_name} #{window_panes} #{pane_dead}' 2>/dev/null) || info=''
+    read -r id name count dead <<<"$info"
+    if [[ $name != "${names[n]}" || $count != 1 || $dead != 0 || ! $id =~ ^%[0-9]+$ ]]; then
+      emit 'Ausente ou layout alterado' 93
+      continue
+    fi
+    if ! data=$(tmux capture-pane -p -t "$id" 2>/dev/null | LC_ALL=C tr -d '\000-\011\013-\037\177' | awk 'NF' | tail -n "$limit"); then
+      emit 'Pane indisponível' 93
+      continue
+    fi
+    if [[ -z $data ]]; then
+      emit 'Sem texto' 37
+      continue
+    fi
+    while IFS= read -r line; do
+      color=37
+      for tag in PERGUNTA ERRO 'FIM?' 'ATIVO?'; do
+        key=$kind,$tag
+        if [[ -n ${rules[$key]:-} && $line =~ ${rules[$key]} ]]; then
+          color=${colors[$tag]}
+          line="[$tag] $line"
+          break
+        fi
+      done
+      emit "$line" "$color"
+    done <<<"$data"
+  done
+}
+if [[ $mode == --once ]]; then
+  frame
+  exit
+fi
+[[ -t 1 ]] || exit 2
+trap 'printf "\033[0m\033[?25h\033[?1049l"' EXIT
+trap 'exit 0' INT TERM HUP
+printf '\033[?1049h\033[?25l'
+while :; do
+  printf '\033[H'
+  frame
+  printf '\033[J'
+  sleep 2
+done
