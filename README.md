@@ -71,6 +71,10 @@ O resultado final de cada script aparece em destaque, entre linhas de `=` (verde
 
 Todos os scripts que alteram o sistema aceitam `--dry-run`, que apenas mostra o que seria feito (sem criar diretórios, arquivos, backups nem executar `sudo`/`apt-get`). `bootstrap.sh --dry-run` aplica isso a todas as opções do menu.
 
+### Recuperação de ESP32-S3
+
+[`scripts/esp-recover.sh`](docs/esp-recover.md) tenta tirar uma placa em modo download da ROM pelo watchdog via USB Serial/JTAG. É uma ferramenta independente do menu. Comece com `scripts/esp-recover.sh --help`.
+
 ### Ferramentas para agentes de programação
 
 A opção **6 — Instalar ferramentas para agentes** instala a lista `packages/agents.txt` com `ripgrep`, `fd-find`, `jq`, `yq`, `sed`, `gawk`, `patch`, `diffutils`, `findutils`, `file`, `shellcheck` e `shfmt`.
