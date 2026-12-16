@@ -77,6 +77,8 @@ Todos os scripts que alteram o sistema aceitam `--dry-run`, que apenas mostra o 
 
 ### Ferramentas para agentes de programação
 
+Para configurar o [perfil operacional do codex-agente](docs/codex-agente.md), use o procedimento separado com simulação e backup.
+
 A opção **6 — Instalar ferramentas para agentes** instala a lista `packages/agents.txt` com `ripgrep`, `fd-find`, `jq`, `yq`, `sed`, `gawk`, `patch`, `diffutils`, `findutils`, `file`, `shellcheck` e `shfmt`.
 
 Também pode ser executada diretamente:
