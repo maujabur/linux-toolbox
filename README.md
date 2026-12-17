@@ -119,6 +119,22 @@ No Debian 13 o `dig` e o `nslookup` vêm do **`bind9-dnsutils`**; o pacote `dnsu
 
 A lista **não** faz parte da `base` nem entra por padrão nos perfis: é `opcional` em todos eles, e só entra com `--with network` (por exemplo, `bash scripts/profile.sh run raspberry-pi-headless --with network`).
 
+### Ferramentas de comunicação serial e bancada
+
+#### NinjaTerm
+
+Terminal gráfico de código aberto para desenvolvimento e diagnóstico de firmware, especialmente útil para enviar comandos interativos e acompanhar respostas de microcontroladores. Suporta portas seriais, TCP, Bluetooth LE e SEGGER RTT; oferece captura de logs, macros, visualização hexadecimal e gráficos.
+
+- [Site e downloads oficiais](https://ninjaterm.mbedded.ninja/)
+- [Código-fonte e releases](https://github.com/gbmhunter/NinjaTerm)
+- [Manual](https://ninjaterm.mbedded.ninja/manual/)
+
+**Instalação opcional (desktop Linux):** escolher a versão e a arquitetura adequadas no site oficial ou nas releases. O projeto disponibiliza AppImage e pacotes DEB; o AppImage pode exigir FUSE. Há também uma versão web, sujeita ao suporte do navegador. Baixar e conferir o artefato antes de executá-lo ou instalá-lo. O linux-toolbox ainda não automatiza essa instalação; não faz parte das listas APT, do bootstrap ou dos perfis padrão.
+
+**Uso observado em 17/12/2026:** avaliação favorável pelo mantenedor durante a operação manual de um pulsador ESP32-C3. A seleção da porta serial antes de abrir a conexão foi considerada pouco prática. A versão e a distribuição utilizadas não foram registradas.
+
+**Dica:** o manual descreve presets que podem incluir os parâmetros e a porta da conexão. Avaliá-los para bancadas recorrentes; conferir a porta efetiva antes de conectar, pois a associação entre dispositivo e nome da porta pode mudar. Não alterar permissões USB nem desconectar outros programas automaticamente.
+
 ### Instalação de pacotes
 
 ```bash
